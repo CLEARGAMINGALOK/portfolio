@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Alok Thakur author mark</title><desc id="desc">Ion_animes author avatar framed by a circular vector mark.</desc>
+  <defs><clipPath id="avatarClip"><circle cx="64" cy="64" r="55"/></clipPath></defs>
+  <rect width="128" height="128" rx="28" fill="#e9c94e"/>
+  <image x="9" y="9" width="110" height="110" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)" href="https://www.royalroadcdn.com/public/avatars/avatar-1035440-AABAU5PUPhk.webp" xlink:href="https://www.royalroadcdn.com/public/avatars/avatar-1035440-AABAU5PUPhk.webp"/>
+  <circle cx="64" cy="64" r="56" fill="none" stroke="#171717" stroke-width="3"/>
+  <path d="M101 12 105 22l10 4-10 4-4 10-4-10-10-4 10-4z" fill="#e34b35" stroke="#171717" stroke-width="1.5"/>
+</svg>
