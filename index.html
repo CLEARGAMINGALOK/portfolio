@@ -288,6 +288,9 @@
     .form-status.error { border-color: var(--red); background: rgba(227,75,53,.07); }
     .form-direct-link { display: none; width: fit-content; margin-top: 14px; color: var(--blue); font: 600 .68rem var(--mono); text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
     .form-direct-link.show { display: inline-flex; }
+    .form-fallback-links { display: none; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+    .form-fallback-links.show { display: flex; }
+    .form-fallback-links .form-direct-link { display: inline-flex; margin-top: 0; }
     .form-note { max-width: 360px; }
     .send-btn { border-radius: 3px; }
     .send-btn:focus-visible { outline-color: var(--red); }
@@ -596,6 +599,7 @@
             <div class="form-top"><strong>Write me a message</strong><span class="form-service-tag"><svg class="service-icon" aria-hidden="true"><use href="#icon-shield"/></svg> Form service / AJAX</span></div>
             <input type="hidden" name="_subject" value="New message from Alok Thakur's portfolio" />
             <input type="hidden" name="_template" value="table" />
+            <input type="hidden" name="_captcha" value="false" />
             <div class="form-grid">
               <div class="field"><label for="senderName">Your name</label><input id="senderName" name="name" type="text" placeholder="What should I call you?" autocomplete="name" required minlength="2" maxlength="80"/></div>
               <div class="field"><label for="senderEmail">Your email</label><input id="senderEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" required maxlength="120"/></div>
@@ -603,9 +607,12 @@
               <div class="field full"><label for="senderMessage">Your message</label><textarea id="senderMessage" name="message" placeholder="Write whatever is on your mind..." required minlength="5" maxlength="5000"></textarea><span class="field-hint"><span>Keep it human. I read every message.</span><span id="messageCount">0 / 5000</span></span></div>
               <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="_honey" tabindex="-1" autocomplete="off"/></div>
             </div>
-            <div class="form-bottom"><span class="form-note">Messages are submitted through FormSubmit and routed to my inbox. First-time setup requires me to confirm its activation email. If the service is unavailable, your message stays in the form and you can open it in your email app.</span><button class="send-btn" id="sendButton" type="submit"><svg class="send-icon" aria-hidden="true"><use href="#icon-send"/></svg><span>Send message</span></button></div>
+            <div class="form-bottom"><span class="form-note">Messages are submitted through FormSubmit and routed to my inbox. First-time setup requires me to confirm its activation email. If the service is unavailable, your message stays in the form and you can send it directly via Gmail or your email app.</span><button class="send-btn" id="sendButton" type="submit"><svg class="send-icon" aria-hidden="true"><use href="#icon-send"/></svg><span>Send message</span></button></div>
             <div class="form-status" id="formStatus" role="status" aria-live="polite" tabindex="-1"></div>
-            <a class="form-direct-link" id="emailFallback" href="mailto:awgfacts324@gmail.com"><svg class="social-icon" aria-hidden="true"><use href="#icon-mail"/></svg> Open a pre-filled email instead ↗</a>
+            <div class="form-fallback-links" id="fallbackLinks">
+              <a class="form-direct-link" id="gmailFallback" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=awgfacts324@gmail.com" target="_blank" rel="noopener noreferrer"><svg class="social-icon" aria-hidden="true"><use href="#icon-mail"/></svg> Send via Gmail ↗</a>
+              <a class="form-direct-link" id="emailFallback" href="mailto:awgfacts324@gmail.com"><svg class="social-icon" aria-hidden="true"><use href="#icon-mail"/></svg> Open in email app ↗</a>
+            </div>
             <p class="form-service-footnote">Protected by a hidden spam trap and the provider's default bot checks. This page reports service acceptance, not final inbox delivery.</p>
           </form>
         </div>
@@ -631,6 +638,8 @@
       const form = $('#contactForm');
       const statusBox = $('#formStatus');
       const sendButton = $('#sendButton');
+      const fallbackLinks = $('#fallbackLinks');
+      const gmailFallback = $('#gmailFallback');
       const fallbackLink = $('#emailFallback');
       const emailAddress = 'awgfacts324@gmail.com';
 
@@ -770,9 +779,15 @@
         const body = encodeURIComponent(`From: ${payload.name}\nReply to: ${payload.email}\nSubject: ${payload.subject}\n\n${payload.message}`);
         return `mailto:${emailAddress}?subject=${subject}&body=${body}`;
       };
+      const createGmailUrl = (payload) => {
+        const subject = encodeURIComponent(`Portfolio message: ${payload.subject || 'Hello'}`);
+        const body = encodeURIComponent(`From: ${payload.name}\nReply to: ${payload.email}\nSubject: ${payload.subject}\n\n${payload.message}`);
+        return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailAddress)}&su=${subject}&body=${body}`;
+      };
       const offerEmailFallback = (payload) => {
+        gmailFallback.href = createGmailUrl(payload);
         fallbackLink.href = createMailto(payload);
-        fallbackLink.classList.add('show');
+        fallbackLinks.classList.add('show');
       };
       const setSending = (sending) => {
         sendButton.disabled = sending;
@@ -800,7 +815,7 @@
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         statusBox.classList.remove('show', 'error', 'success');
-        fallbackLink.classList.remove('show');
+        fallbackLinks.classList.remove('show');
         if (!form.reportValidity()) return;
 
         const data = new FormData(form);
@@ -810,10 +825,11 @@
           return;
         }
         const payload = getPayload();
+        gmailFallback.href = createGmailUrl(payload);
         fallbackLink.href = createMailto(payload);
 
         if (location.protocol === 'file:') {
-          showStatus('You are viewing a local HTML file. FormSubmit does not process file:// previews. Publish this page on HTTPS to use the form, or open the pre-filled email draft below.', 'error');
+          showStatus('You are viewing a local HTML file. Direct background sending only works once hosted on HTTPS, so use "Send via Gmail" or "Open in email app" below to send your pre-filled message right now.', 'error');
           offerEmailFallback(payload);
           return;
         }
@@ -836,6 +852,7 @@
               _subject: `Portfolio message: ${payload.subject || 'General enquiry'}`,
               _replyto: payload.email,
               _template: 'table',
+              _captcha: 'false',
               _honey: '',
               _url: /^https?:$/.test(location.protocol) ? location.href : ''
             }),
@@ -844,19 +861,25 @@
           const result = await parseResponse(response);
           const accepted = result.success === true || result.success === 'true';
           if (!response.ok || !accepted) {
-            const providerMessage = typeof result.message === 'string' ? result.message : '';
-            throw new Error(providerMessage || `The form service returned HTTP ${response.status}.`);
+            const providerMessage = typeof result.message === 'string' ? result.message.trim() : '';
+            const err = new Error(providerMessage || `The form service returned HTTP ${response.status}.`);
+            err.isProviderMessage = Boolean(providerMessage);
+            throw err;
           }
 
-          showStatus(`Thanks, ${payload.name}. The form service accepted your message. This confirms submission to the service, not final inbox delivery. On first use, Alok must confirm FormSubmit's activation email before email delivery is enabled.`, 'success');
+          showStatus(`Thanks, ${payload.name}. Your message was sent to the form service for ${emailAddress}.`, 'success');
           form.reset();
           updateMessageCount();
-          fallbackLink.classList.remove('show');
+          fallbackLinks.classList.remove('show');
         } catch (error) {
           const timedOut = error && error.name === 'AbortError';
-          showStatus(timedOut
-            ? 'The form service did not respond before the timeout. Your message is still here. You can retry or open it as an email draft below.'
-            : 'The form service could not confirm this submission. Your message is still here. You can retry or open it as an email draft below.', 'error');
+          if (timedOut) {
+            showStatus('The form service did not respond before the timeout. Your message is still here — you can retry, or send it directly via Gmail or your email app below.', 'error');
+          } else if (error && error.isProviderMessage) {
+            showStatus(`${error.message} Your message is still here — you can also send it directly via Gmail or your email app below.`, 'error');
+          } else {
+            showStatus('The form service could not confirm this submission. Your message is still here — you can retry, or send it directly via Gmail or your email app below.', 'error');
+          }
           offerEmailFallback(payload);
         } finally {
           window.clearTimeout(timeoutId);
